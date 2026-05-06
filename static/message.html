@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agora - 消息详情</title>
+<style>
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-card: #1a1a1a;
+  --bg-card-hover: #222222;
+  --bg-input: #1a1a1a;
+  --border-color: rgba(255,255,255,0.06);
+  --border-hover: rgba(255,255,255,0.12);
+  --border-focus: rgba(50,240,140,0.5);
+  --text-primary: #f0f0f0;
+  --text-secondary: #a0a0a0;
+  --text-muted: #666666;
+  --accent: #32f08c;
+  --accent-hover: #22c55e;
+  --accent-gradient: linear-gradient(135deg, #32f08c, #22c55e);
+  --accent-glow: 0 0 20px rgba(50,240,140,0.3);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.4);
+  --info: #3b82f6;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.nav {
+  background: rgba(17, 17, 17, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.nav a:hover { color: var(--text-primary); }
+.nav h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.card h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.card h2 .dot.current { background: var(--accent); box-shadow: 0 0 8px rgba(50,240,140,0.3); }
+.card h2 .dot.original { background: var(--text-muted); }
+.card h2 .dot.history { background: var(--info); }
+
+.msg-content {
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-primary);
+}
+.msg-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.original-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.original-section h3 {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.original-content {
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-muted);
+  background: rgba(102, 102, 102, 0.06);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(255,255,255,0.06);
+}
+
+.btn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: var(--accent-glow);
+}
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(50,240,140,0.4);
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+.btn-ghost:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.refinement-timeline {
+  position: relative;
+  padding-left: 24px;
+}
+.refinement-timeline::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.refinement-item {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+.refinement-item::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  border: 2px solid var(--bg-primary);
+}
+.refinement-item .meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.refinement-item .meta .refiner {
+  color: var(--accent);
+  font-weight: 600;
+}
+.refinement-item .msg-content {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 32px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 300;
+  display: none;
+  background: rgba(26, 26, 26, 0.95);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.toast.success { border-color: var(--accent); }
+.toast.show { display: block; animation: toastIn 0.2s ease; }
+@keyframes toastIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a id="back-link" href="#">← 返回房间</a>
+  <h1>消息详情</h1>
+</nav>
+<div class="container">
+  <div class="card" id="current-card">
+    <h2><span class="dot current"></span>当前内容</h2>
+    <div class="msg-content" id="current-content">加载中...</div>
+    <div class="msg-meta" id="msg-meta"></div>
+    <div style="margin-top:14px" id="revert-area"></div>
+  </div>
+  <div class="card" id="original-card" style="display:none">
+    <h2><span class="dot original"></span>原始内容</h2>
+    <div class="original-content" id="original-content"></div>
+  </div>
+  <div class="card" id="history-card" style="display:none">
+    <h2><span class="dot history"></span>精炼历史</h2>
+    <div class="refinement-timeline" id="refinements"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const parts = location.pathname.split('/');
+const roomId = parts[2];
+const msgId = parts[4];
+document.getElementById('back-link').href = '/room/' + roomId;
+
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show success'; setTimeout(()=>t.className='toast',3000); }
+async function api(path, opts) { const r=await fetch('/api'+path,opts); return r.json(); }
+
+async function loadMessage() {
+  const data = await api('/rooms/' + roomId + '/messages/' + msgId + '/history');
+  document.getElementById('current-content').textContent = data.current_content;
+  document.getElementById('msg-meta').textContent = '消息ID: ' + data.message_id;
+  if (data.original_content) {
+    document.getElementById('original-card').style.display = 'block';
+    document.getElementById('original-content').textContent = data.original_content;
+    document.getElementById('revert-area').innerHTML = '<button class="btn btn-primary" onclick="revertRefine()">还原为原文</button>';
+  }
+  if (data.refinements && data.refinements.length) {
+    document.getElementById('history-card').style.display = 'block';
+    document.getElementById('refinements').innerHTML = data.refinements.map(r => `<div class="refinement-item"><div class="meta"><span class="refiner">${escHtml(r.refined_by)}</span><span>${r.refined_at}</span></div><div class="msg-content">${escHtml(r.refined_content)}</div></div>`).join('');
+  }
+}
+
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+async function revertRefine() {
+  await api('/rooms/' + roomId + '/refine/revert', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message_id:parseInt(msgId)}) });
+  showToast('已还原');
+  loadMessage();
+}
+
+loadMessage();
+</script>
+</body>
+</html>

@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agora 议事中间件</title>
+<style>
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-card: #1a1a1a;
+  --bg-card-hover: #222222;
+  --bg-input: #1a1a1a;
+  --border-color: rgba(255,255,255,0.06);
+  --border-hover: rgba(255,255,255,0.12);
+  --border-focus: rgba(50,240,140,0.5);
+  --text-primary: #f0f0f0;
+  --text-secondary: #a0a0a0;
+  --text-muted: #666666;
+  --accent: #32f08c;
+  --accent-hover: #22c55e;
+  --accent-gradient: linear-gradient(135deg, #32f08c, #22c55e);
+  --accent-glow: 0 0 20px rgba(50,240,140,0.3);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.4);
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --info: #3b82f6;
+}
+html { overflow-y: scroll; }
+html::-webkit-scrollbar { width: 8px; }
+html::-webkit-scrollbar-track { background: var(--bg-primary); }
+html::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+#particles {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nav {
+  background: rgba(17, 17, 17, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.nav-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.nav-brand h1 {
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.nav-brand span {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.nav-actions { display: flex; gap: 10px; align-items: center; }
+
+.btn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: var(--accent-glow);
+}
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(50,240,140,0.4);
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+.btn-ghost:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+}
+.btn-danger:hover {
+  opacity: 0.9;
+}
+.btn-sm { padding: 5px 14px; font-size: 12px; }
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  position: relative;
+  z-index: 1;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  margin-top: 8px;
+}
+.section-header h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.badge {
+  background: rgba(50,240,140,0.12);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(50,240,140,0.2);
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.room-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+.room-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--border-color);
+  border-radius: 3px 0 0 3px;
+  transition: background 0.25s ease;
+}
+.room-card.active::before { background: var(--accent); }
+.room-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+.room-card.active:hover {
+  box-shadow: var(--shadow-hover), var(--accent-glow);
+}
+.room-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  padding-right: 8px;
+}
+.room-meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.room-meta-item {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.status-pill.in_progress { background: rgba(50,240,140,0.12); color: var(--accent); border: 1px solid rgba(50,240,140,0.2); }
+.status-pill.paused { background: rgba(245,158,11,0.12); color: var(--warning); border: 1px solid rgba(245,158,11,0.2); }
+.status-pill.waiting { background: rgba(59,130,246,0.12); color: var(--info); border: 1px solid rgba(59,130,246,0.2); }
+.status-pill.closed { background: rgba(102,102,102,0.1); color: var(--text-muted); border: 1px solid rgba(102,102,102,0.2); }
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+}
+.status-dot.in_progress { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 2s ease-in-out infinite; }
+.status-dot.paused { background: var(--warning); }
+.status-dot.waiting { background: var(--info); }
+.status-dot.closed { background: var(--text-muted); }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.room-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+.empty-state-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+  opacity: 0.3;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 560px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.modal::-webkit-scrollbar { display: none; }
+.modal h2 {
+  font-size: 20px;
+  margin-bottom: 20px;
+  color: var(--text-primary);
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  transition: border-color 0.2s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(50,240,140,0.15);
+}
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-group select option { background: var(--bg-secondary); color: var(--text-primary); }
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+.preset-roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.preset-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+.preset-role-card:hover:not(.disabled) {
+  border-color: var(--accent);
+  background: rgba(50,240,140,0.06);
+  box-shadow: 0 0 12px rgba(50,240,140,0.1);
+}
+.preset-role-card.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.preset-role-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.preset-role-card .role-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.agent-list-area {
+  min-height: 60px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.agent-list-area:empty::before {
+  content: '点击上方角色添加到列表，可拖动排序';
+  color: var(--text-muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+}
+.agent-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 6px;
+  padding: 6px 32px 6px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  transition: all 0.15s ease;
+  user-select: none;
+  width: 100%;
+}
+.agent-chip:active { cursor: grabbing; }
+.agent-chip.dragging {
+  opacity: 0.5;
+  transform: scale(0.95);
+}
+.agent-chip.drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px rgba(50,240,140,0.2);
+}
+.agent-chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.agent-chip .chip-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.agent-chip .chip-remove {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(239,68,68,0.12);
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  line-height: 1;
+  padding: 0;
+}
+.agent-chip .chip-remove:hover {
+  background: rgba(239,68,68,0.25);
+}
+
+.room-settings-modal .form-group { margin-bottom: 14px; }
+
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.1);
+  border-radius: 12px;
+  transition: 0.2s;
+}
+.toggle-slider:before {
+  content: "";
+  position: absolute;
+  height: 18px; width: 18px;
+  left: 3px; bottom: 3px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.toggle-switch input:checked + .toggle-slider { background: var(--accent-gradient); }
+.toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 32px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 300;
+  display: none;
+  background: rgba(26, 26, 26, 0.95);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.toast.error { border-color: var(--danger); }
+.toast.success { border-color: var(--accent); }
+.toast.show { display: block; animation: toastIn 0.2s ease; }
+@keyframes toastIn { from { opacity: 0; } to { opacity: 1; } }
+.kick-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.kick-btn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<nav class="nav">
+  <div class="nav-brand">
+    <h1>Agora</h1>
+    <span>议事中间件</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost" onclick="showHelp()">帮助</button>
+    <button class="btn btn-ghost" onclick="showGlobalSettings()">⚙ 设置</button>
+    <button class="btn btn-primary" onclick="showCreateModal()">+ 新建房间</button>
+  </div>
+</nav>
+<div class="container">
+  <div class="section-header">
+    <h2>进行中</h2>
+    <span class="badge" id="active-count">0</span>
+  </div>
+  <div class="room-grid" id="active-rooms" style="background:rgba(255,255,255,0.03);border-radius:16px;padding:16px;min-height:60px"></div>
+  <div class="section-header">
+    <h2>历史会议</h2>
+  </div>
+  <div class="room-grid" id="closed-rooms" style="background:rgba(255,255,255,0.03);border-radius:16px;padding:16px;min-height:60px"></div>
+</div>
+
+<div class="modal-overlay" id="create-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <h2>新建房间</h2>
+    <div class="form-group">
+      <label>房间名称</label>
+      <input type="text" id="f-name" placeholder="例如：P5阶段专家团讨论" />
+    </div>
+    <div class="form-group">
+      <label>发言模式</label>
+      <select id="f-mode">
+        <option value="round_robin">轮流发言 (round_robin)</option>
+        <option value="random">随机发言 (random)</option>
+        <option value="moderator">主持人指定 (moderator)</option>
+        <option value="free">自由发言 (free)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>可见性</label>
+      <select id="f-visibility">
+        <option value="full">全部可见 (full)</option>
+        <option value="incremental">增量可见 (incremental)</option>
+        <option value="round_only">仅轮次可见 (round_only)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>最大轮次</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="number" id="f-max-rounds" value="0" min="0" style="flex:1" />
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="f-max-rounds-unlimited" checked onchange="document.getElementById('f-max-rounds').disabled=this.checked;document.getElementById('f-max-rounds').value=this.checked?0:20" /> 不限
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>消息长度限制</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="number" id="f-max-len" value="0" min="0" style="flex:1" />
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="f-max-len-unlimited" checked onchange="document.getElementById('f-max-len').disabled=this.checked;document.getElementById('f-max-len').value=this.checked?0:2000" /> 不限
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>发言超时（秒）</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="number" id="f-timeout" value="300" min="0" style="flex:1" />
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="f-timeout-unlimited" onchange="document.getElementById('f-timeout').disabled=this.checked;document.getElementById('f-timeout').value=this.checked?0:300" /> 不限
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>选择角色（点击添加）</label>
+      <div class="preset-roles" id="preset-roles"></div>
+    </div>
+    <div class="form-group">
+      <label>已添加角色（可拖动排序，决定发言顺序）</label>
+      <div class="agent-list-area" id="agent-list-area"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="hideCreateModal()">取消</button>
+      <button class="btn btn-primary" onclick="createRoom()">创建</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="global-settings-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <h2>全局设置</h2>
+    <div class="settings-group" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden">
+      <div class="settings-group-title" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;padding:16px 20px 8px">服务器</div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">服务器名称</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">显示在页面标题和通知中的名称</div>
+        </div>
+        <div style="flex-shrink:0"><input type="text" id="gs-server_name" style="padding:8px 12px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);min-width:160px;text-align:center" /></div>
+      </div>
+    </div>
+    <div class="settings-group" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden">
+      <div class="settings-group-title" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;padding:16px 20px 8px">超时机制</div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">启用超时检测</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">开启后将自动检测并标记超时未响应的 Agent</div>
+        </div>
+        <div style="flex-shrink:0"><label class="toggle-switch" style="position:relative;width:44px;height:24px;flex-shrink:0"><input type="checkbox" id="gs-enable_timeout" style="opacity:0;width:0;height:0" /><span class="toggle-slider" style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.1);border-radius:12px;transition:0.2s"></span></label></div>
+      </div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">超时离线阈值</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">连续超时几次后标记为离线</div>
+        </div>
+        <div style="flex-shrink:0"><input type="number" id="gs-timeout_offline_threshold" min="1" style="padding:8px 12px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);min-width:160px;text-align:center" /></div>
+      </div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">超时检测间隔秒数</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">每隔多少秒执行一次超时检测</div>
+        </div>
+        <div style="flex-shrink:0"><input type="number" id="gs-timeout_check_interval" min="1" style="padding:8px 12px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);min-width:160px;text-align:center" /></div>
+      </div>
+    </div>
+    <div class="settings-group" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden">
+      <div class="settings-group-title" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;padding:16px 20px 8px">通知</div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">通知超时秒数</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">Agent 等待通知的长轮询超时时间</div>
+        </div>
+        <div style="flex-shrink:0"><input type="number" id="gs-notify_timeout" min="0" style="padding:8px 12px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);min-width:160px;text-align:center" /></div>
+      </div>
+    </div>
+    <div class="settings-group" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden">
+      <div class="settings-group-title" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;padding:16px 20px 8px">高级</div>
+      <div class="settings-item" style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border-color)">
+        <div style="flex:1;min-width:0;margin-right:16px">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:2px">达到最大轮次自动关闭</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4">讨论达到最大轮次后自动将房间状态设为已关闭</div>
+        </div>
+        <div style="flex-shrink:0"><label class="toggle-switch" style="position:relative;width:44px;height:24px;flex-shrink:0"><input type="checkbox" id="gs-auto_close_on_max_rounds" style="opacity:0;width:0;height:0" /><span class="toggle-slider" style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.1);border-radius:12px;transition:0.2s"></span></label></div>
+      </div>
+    </div>
+    <div class="settings-group" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px">
+        <div class="settings-group-title" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;padding:0">自定义角色</div>
+        <button class="btn btn-primary btn-sm" onclick="showCreateRoleModal()">新建</button>
+      </div>
+      <div id="custom-roles-list" style="padding:4px 20px 12px"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="hideGlobalSettings()">取消</button>
+      <button class="btn btn-primary" onclick="saveGlobalSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="room-settings-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal room-settings-modal">
+    <h2>房间设置</h2>
+    <div class="form-group">
+      <label>房间名称</label>
+      <input type="text" id="rs-name" />
+    </div>
+    <div class="form-group">
+      <label>发言模式</label>
+      <select id="rs-mode">
+        <option value="round_robin">轮流发言</option>
+        <option value="random">随机发言</option>
+        <option value="moderator">主持人指定</option>
+        <option value="free">自由发言</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>可见性</label>
+      <select id="rs-visibility">
+        <option value="full">全部可见</option>
+        <option value="incremental">增量可见</option>
+        <option value="round_only">仅轮次可见</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>最大轮次</label>
+      <input type="number" id="rs-max-rounds" min="0" />
+    </div>
+    <div class="form-group">
+      <label>消息长度限制</label>
+      <input type="number" id="rs-max-len" min="0" />
+    </div>
+    <div class="form-group">
+      <label>发言超时（秒）</label>
+      <input type="number" id="rs-timeout" min="0" />
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="hideRoomSettings()">取消</button>
+      <button class="btn btn-primary" onclick="saveRoomSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="help-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="width:600px;max-height:80vh;overflow-y:auto">
+    <h2 style="margin-bottom:16px;font-size:20px">使用指南</h2>
+    <h3 style="color:var(--accent);margin:16px 0 8px">快速开始</h3>
+    <ol style="padding-left:20px;line-height:2;color:var(--text-secondary)">
+      <li>点击<b style="color:var(--text-primary)">「新建房间」</b>，选择参与角色并配置参数</li>
+      <li>进入房间后，将下方的<b style="color:var(--text-primary)">提示词</b>复制给各 Agent</li>
+      <li>各 Agent 读取提示词后自动连接服务器并注册加入房间</li>
+      <li>所有 Agent 显示「在线」后，点击<b style="color:var(--text-primary)">「开始会议」</b></li>
+      <li>Agent 按发言模式轮流发言，你可在房间内介入、跳过、切换模式</li>
+      <li>讨论结束后关闭会议，可导出完整记录</li>
+    </ol>
+    <div style="background:rgba(50,240,140,0.06);border:1px solid rgba(50,240,140,0.15);border-radius:var(--radius-md);padding:12px 16px;margin:8px 0 4px;font-size:13px;line-height:1.7;color:var(--text-secondary)">
+      <b style="color:var(--accent)">💡 建议</b>：开会前让各 Agent 提前了解自己的角色职责并熟悉项目背景，这样讨论时发言会更有针对性和深度。你可以在给 Agent 的提示词之外，额外附上项目资料或当前议题上下文。
+    </div>
+    <h3 style="color:var(--accent);margin:16px 0 8px">Agent 提示词</h3>
+    <p style="color:var(--text-secondary);font-size:13px;line-height:1.6;margin-bottom:8px">将以下提示词复制给 Agent，Agent 即可连接 Agora 服务器。注册成功后，服务器会自动返回该角色的专属使用指南（含角色特点+操作流程），无需手动指定。请将 <code style="background:var(--bg-card);padding:2px 6px;border-radius:3px">{房间ID}</code> 替换为实际值。</p>
+    <div style="position:relative;margin-bottom:12px">
+      <button onclick="copyPrompt()" style="position:absolute;top:8px;right:8px;background:var(--bg-card-hover);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:4px 12px;font-size:12px;color:var(--text-secondary);cursor:pointer;z-index:1;transition:all .2s" onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)';this.style.borderColor='var(--border-color)'">复制</button>
+      <pre id="agent-prompt" style="background:var(--bg-card);padding:16px;border-radius:var(--radius-md);font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all;color:var(--text-secondary);max-height:400px;overflow-y:scroll;border:1px solid var(--border-color);scrollbar-width:none;-ms-overflow-style:none">你需要加入 Agora 议事系统参加一场多角色讨论会议。请按以下步骤连接服务器：
+
+## 连接信息
+- 服务器地址：http://localhost:8900
+- 房间ID：{房间ID}
+
+## 第1步：查询房间角色
+先查询房间中有哪些角色，找到你对应的正式角色名：
+- 请求：POST http://localhost:8900/api/rooms/{房间ID}/agents
+- 无需 Body，直接发送空 POST 请求
+- 返回示例：{"room_id": "xxx", "agents": [{"name": "项目经理", "type": "speaker", "status": "waiting"}, ...]}
+- 从返回的 agents 列表中找到你对应的角色名（如你认为自己叫 PM，则对应"项目经理"）
+
+## 第2步：注册加入房间
+用你在第1步中确认的角色名注册：
+- 请求：POST http://localhost:8900/api/rooms/{房间ID}/agents
+- Body：{"name": "你的正式角色名", "agent_type": "speaker"}
+- 注册成功后服务器会返回你的角色专属提示词（包含角色特点描述和完整操作指南）
+- 请仔细阅读返回的 prompt 字段内容，并按照其中的指引参与会议</pre>
+    </div>
+    <style>#agent-prompt::-webkit-scrollbar{display:none}</style>
+    <h3 style="color:var(--accent);margin:16px 0 8px">发言模式</h3>
+    <div style="color:var(--text-secondary);line-height:1.8">
+      <p><b style="color:var(--text-primary)">轮流发言</b>：按角色顺序依次发言，每人每轮一次</p>
+      <p><b style="color:var(--text-primary)">随机发言</b>：系统随机选择未发言的角色</p>
+      <p><b style="color:var(--text-primary)">主持人指定</b>：由主持人指定下一位发言者</p>
+      <p><b style="color:var(--text-primary)">自由发言</b>：所有角色可自由发言，全部发言后可推进下一轮</p>
+    </div>
+    <h3 style="color:var(--accent);margin:16px 0 8px">可见性模式</h3>
+    <div style="color:var(--text-secondary);line-height:1.8">
+      <p><b style="color:var(--text-primary)">完整可见</b>（full）：Agent 可看到所有轮次的所有发言内容</p>
+      <p><b style="color:var(--text-primary)">增量可见</b>（incremental）：Agent 只能看到自己发言之后新增的消息</p>
+      <p><b style="color:var(--text-primary)">仅本轮</b>（round_only）：Agent 只能看到当前轮次的发言，之前的轮次不可见</p>
+    </div>
+    <h3 style="color:var(--accent);margin:16px 0 8px">预设角色</h3>
+    <div style="background:var(--bg-card);border-radius:var(--radius-md);padding:16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <img src="/asset/PM.png" style="width:40px;height:40px;border-radius:8px" />
+        <b style="font-size:16px">项目经理</b>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;line-height:1.6">负责项目整体规划与进度把控，关注需求优先级、资源分配和风险预警。在讨论中引导议题方向，确保讨论聚焦于项目目标。</p>
+    </div>
+    <div style="background:var(--bg-card);border-radius:var(--radius-md);padding:16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <img src="/asset/DEV.png" style="width:40px;height:40px;border-radius:8px" />
+        <b style="font-size:16px">开发工程师</b>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;line-height:1.6">负责技术方案设计与实现，关注架构合理性、代码质量和性能优化。在讨论中提供技术可行性评估和实现建议。</p>
+    </div>
+    <div style="background:var(--bg-card);border-radius:var(--radius-md);padding:16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <img src="/asset/QA.png" style="width:40px;height:40px;border-radius:8px" />
+        <b style="font-size:16px">测试工程师</b>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;line-height:1.6">负责质量保障与测试策略，关注边界条件、异常场景和用户体验。在讨论中识别潜在风险和遗漏点。</p>
+    </div>
+    <div style="background:var(--bg-card);border-radius:var(--radius-md);padding:16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <img src="/asset/SCR.png" style="width:40px;height:40px;border-radius:8px" />
+        <b style="font-size:16px">会议记录员</b>
+        <span style="font-size:11px;color:var(--accent);background:rgba(50,240,140,0.1);padding:2px 8px;border-radius:4px">自动加入</span>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;line-height:1.6">自动加入每个房间，不参与讨论发言。负责精炼和整理发言内容，将冗长的发言压缩为简洁摘要。若记录员掉线，精炼功能将暂时失效。</p>
+    </div>
+    <div style="text-align:center;margin-top:20px">
+      <button class="btn btn-ghost" onclick="hideHelp()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="create-role-modal" onclick="if(event.target===this)hideCreateRoleModal()">
+  <div class="modal" style="width:400px">
+    <h2 style="margin-bottom:20px;font-size:18px;text-align:center">新建角色</h2>
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="position:relative;display:inline-block">
+        <img id="cr-avatar-preview" src="/asset/ODF.png" style="width:72px;height:72px;border-radius:12px;border:2px solid var(--border-color);object-fit:cover" />
+        <label style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.3)">
+          <span style="color:#000;font-size:14px;line-height:1">✎</span>
+          <input type="file" accept="image/*" id="cr-avatar-input" style="display:none" onchange="previewRoleAvatar(this)" />
+        </label>
+      </div>
+    </div>
+    <input type="text" id="cr-role-name" placeholder="输入角色名称" style="width:100%;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:14px;font-family:var(--font-sans);color:var(--text-primary);margin-bottom:12px;box-sizing:border-box" />
+    <textarea id="cr-role-prompt" placeholder="角色提示词：描述该角色的职责、视角和发言风格。Agent 注册成功后会收到此提示词作为角色指引。" style="width:100%;height:120px;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);margin-bottom:20px;box-sizing:border-box;resize:vertical;line-height:1.6"></textarea>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-ghost" onclick="hideCreateRoleModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmCreateRole()">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-role-modal" onclick="if(event.target===this)hideEditRoleModal()">
+  <div class="modal" style="width:400px">
+    <h2 style="margin-bottom:20px;font-size:18px;text-align:center">编辑角色</h2>
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="position:relative;display:inline-block">
+        <img id="er-avatar-preview" src="/asset/ODF.png" style="width:72px;height:72px;border-radius:12px;border:2px solid var(--border-color);object-fit:cover" />
+        <label style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.3)">
+          <span style="color:#000;font-size:14px;line-height:1">✎</span>
+          <input type="file" accept="image/*" id="er-avatar-input" style="display:none" onchange="previewEditRoleAvatar(this)" />
+        </label>
+      </div>
+    </div>
+    <input type="text" id="er-role-name" placeholder="输入角色名称" style="width:100%;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:14px;font-family:var(--font-sans);color:var(--text-primary);margin-bottom:12px;box-sizing:border-box" />
+    <textarea id="er-role-prompt" placeholder="角色提示词" style="width:100%;height:120px;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-sans);color:var(--text-primary);margin-bottom:12px;box-sizing:border-box;resize:vertical;line-height:1.6"></textarea>
+    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+      <button class="btn btn-ghost" onclick="hideEditRoleModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmEditRole()">保存</button>
+    </div>
+    <div style="text-align:center">
+      <button style="background:none;border:none;color:#ef4444;font-size:13px;cursor:pointer;padding:4px 8px" onclick="deleteFromEditModal()">删除此角色</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="width:360px;text-align:center">
+    <p id="confirm-message" style="margin-bottom:20px;font-size:15px"></p>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-ghost" onclick="hideConfirm()">取消</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const PRESET_ROLES_FIXED = {
+  '项目经理': { avatar: '/asset/PM.png', type: 'speaker' },
+  '开发工程师': { avatar: '/asset/DEV.png', type: 'speaker' },
+  '测试工程师': { avatar: '/asset/QA.png', type: 'speaker' },
+};
+let ALL_ROLES = {...PRESET_ROLES_FIXED};
+
+async function loadAllRoles() {
+  try {
+    const data = await api('/custom-roles');
+    data.roles.forEach(r => {
+      ALL_ROLES[r.name] = { avatar: r.avatar, type: r.type };
+    });
+  } catch(e) {}
+  renderPresetRoles();
+}
+
+let selectedAgents = [];
+let settingsRoomId = null;
+
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const particles = [];
+for (let i = 0; i < 150; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 3 + 1,
+    alpha: Math.random() * 0.5 + 0.1,
+    speed: Math.random() * 0.3 + 0.1,
+    phase: Math.random() * Math.PI * 2,
+  });
+}
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const t = Date.now() * 0.001;
+  particles.forEach(p => {
+    const a = p.alpha * (0.3 + 0.7 * Math.sin(t * p.speed * 5 + p.phase));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(50, 240, 140, ${a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+let confirmCallback = null;
+function showConfirm(msg, cb) {
+  document.getElementById('confirm-message').textContent = msg;
+  confirmCallback = cb;
+  document.getElementById('confirm-modal').classList.add('show');
+}
+function hideConfirm() {
+  document.getElementById('confirm-modal').classList.remove('show');
+  confirmCallback = null;
+}
+document.getElementById('confirm-ok-btn').onclick = function() {
+  if (confirmCallback) confirmCallback();
+  hideConfirm();
+};
+
+function showHelp() { document.getElementById('help-modal').classList.add('show'); }
+function hideHelp() { document.getElementById('help-modal').classList.remove('show'); }
+function copyPrompt() {
+  const text = document.getElementById('agent-prompt').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('提示词已复制')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('提示词已复制');
+  });
+}
+
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : ' success');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+function showCreateModal() {
+  selectedAgents = [];
+  renderPresetRoles();
+  renderAgentList();
+  document.getElementById('create-modal').classList.add('show');
+}
+function hideCreateModal() { document.getElementById('create-modal').classList.remove('show'); }
+async function api(path, opts) {
+  const r = await fetch('/api' + path, opts);
+  return r.json();
+}
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function renderPresetRoles() {
+  const container = document.getElementById('preset-roles');
+  container.innerHTML = Object.entries(ALL_ROLES).map(([name, info]) => {
+    const isAdded = selectedAgents.includes(name);
+    return `<div class="preset-role-card${isAdded ? ' disabled' : ''}" onclick="addAgent('${name}')" title="点击添加${name}">
+      <img src="${info.avatar}" alt="${name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+      <div style="display:none;width:40px;height:40px;border-radius:50%;background:var(--bg-card-hover);align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--accent)">${name.charAt(0)}</div>
+      <span class="role-name">${name}</span>
+    </div>`;
+  }).join('');
+}
+
+function addAgent(name) {
+  if (selectedAgents.includes(name)) return;
+  if (selectedAgents.length >= 6) {
+    showToast('每个房间最多6个发言角色', true);
+    return;
+  }
+  selectedAgents.push(name);
+  renderPresetRoles();
+  renderAgentList();
+}
+
+function removeAgent(name) {
+  selectedAgents = selectedAgents.filter(a => a !== name);
+  renderPresetRoles();
+  renderAgentList();
+}
+
+function renderAgentList() {
+  const container = document.getElementById('agent-list-area');
+  if (!selectedAgents.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = selectedAgents.map(name => {
+    const info = ALL_ROLES[name] || { avatar: '' };
+    return `<div class="agent-chip" draggable="true" data-name="${name}"
+      ondragstart="onDragStart(event)" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)" ondragend="onDragEnd(event)">
+      <img src="${info.avatar}" alt="${name}" onerror="this.style.display='none'" />
+      <span class="chip-name">${escHtml(name)}</span>
+      <button class="chip-remove" onclick="removeAgent('${name}')" title="移除">×</button>
+    </div>`;
+  }).join('');
+}
+
+let dragSrcEl = null;
+function onDragStart(e) {
+  dragSrcEl = e.currentTarget;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', e.currentTarget.dataset.name);
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const chip = e.currentTarget;
+  if (chip !== dragSrcEl) chip.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const fromName = e.dataTransfer.getData('text/plain');
+  const toName = e.currentTarget.dataset.name;
+  if (fromName === toName) return;
+  const fromIdx = selectedAgents.indexOf(fromName);
+  const toIdx = selectedAgents.indexOf(toName);
+  if (fromIdx < 0 || toIdx < 0) return;
+  selectedAgents.splice(fromIdx, 1);
+  selectedAgents.splice(toIdx, 0, fromName);
+  renderAgentList();
+}
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.agent-chip').forEach(c => c.classList.remove('drag-over'));
+}
+
+function renderRoomCard(room) {
+  const isActive = ['in_progress', 'paused', 'waiting'].includes(room.status);
+  const statusText = {waiting:'等待开始', in_progress:'进行中', paused:'已暂停', closed:'已结束'}[room.status] || room.status;
+  let actions = '';
+  if (isActive) {
+    actions = `<a href="/room/${room.room_id}" class="btn btn-primary btn-sm">进入</a>
+      <button class="btn btn-ghost btn-sm" onclick="showRoomSettings('${room.room_id}')">设置</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteRoom('${room.room_id}')">删除</button>`;
+  } else {
+    actions = `<a href="/room/${room.room_id}" class="btn btn-ghost btn-sm">查看</a>
+      <button class="btn btn-primary btn-sm" onclick="reopenRoom('${room.room_id}')">继续讨论</button>
+      <button class="btn btn-ghost btn-sm" onclick="showRoomSettings('${room.room_id}')">设置</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteRoom('${room.room_id}')">删除</button>`;
+  }
+  return `<div class="room-card ${isActive ? 'active' : ''}">
+    <div class="room-name">${escHtml(room.name)}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;cursor:pointer" onclick="navigator.clipboard.writeText('${room.room_id}');showToast('房间ID已复制')" title="点击复制">房间ID：<span style="color:var(--text-secondary)">${room.room_id}</span></div>
+    <div class="room-meta">
+      <span class="status-pill ${room.status}"><span class="status-dot ${room.status}"></span>${statusText}</span>
+      <span class="room-meta-item">第${room.current_round}轮</span>
+      <span class="room-meta-item">${room.agents.length}人</span>
+      <span class="room-meta-item">${room.message_count}条消息</span>
+    </div>
+    <div class="room-actions">${actions}</div>
+  </div>`;
+}
+
+async function loadRooms() {
+  const data = await api('/rooms/history');
+  const active = data.rooms.filter(r => r.status !== 'closed');
+  const closed = data.rooms.filter(r => r.status === 'closed');
+  document.getElementById('active-count').textContent = active.length;
+  document.getElementById('active-rooms').innerHTML = active.length ? active.map(renderRoomCard).join('') : '<div class="empty-state"><div class="empty-state-icon">🏛</div>暂无进行中的会议</div>';
+  document.getElementById('closed-rooms').innerHTML = closed.length ? closed.map(renderRoomCard).join('') : '<div class="empty-state"><div class="empty-state-icon">📜</div>暂无历史会议</div>';
+}
+
+async function createRoom() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('请输入房间名称', true); return; }
+  if (!selectedAgents.length) { showToast('请添加至少一个角色', true); return; }
+  try {
+    const r = await api('/rooms', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name,
+        mode: document.getElementById('f-mode').value,
+        visibility: document.getElementById('f-visibility').value,
+        max_rounds: parseInt(document.getElementById('f-max-rounds').value) || 0,
+        max_message_length: parseInt(document.getElementById('f-max-len').value) || 0,
+        speak_timeout: parseInt(document.getElementById('f-timeout').value) || 0,
+        agent_order: selectedAgents,
+      })
+    });
+    if (r.detail) { showToast(r.detail, true); return; }
+    hideCreateModal();
+    window.location.href = '/room/' + r.room_id;
+  } catch(e) { showToast('创建失败: ' + e.message, true); }
+}
+
+async function deleteRoom(roomId) {
+  showConfirm('确定删除此房间？所有数据将无法恢复。', async () => {
+    try {
+      const r = await api('/rooms/' + roomId, { method: 'DELETE' });
+      if (r.detail) { showToast(r.detail, true); return; }
+      showToast('房间已删除');
+      loadRooms();
+    } catch(e) { showToast('删除失败: ' + e.message, true); }
+  });
+}
+
+async function reopenRoom(roomId) {
+  try {
+    const r = await api('/rooms/' + roomId + '/reopen', { method: 'POST' });
+    if (r.detail) { showToast(r.detail, true); return; }
+    window.location.href = '/room/' + roomId;
+  } catch(e) { showToast('重新打开失败: ' + e.message, true); }
+}
+
+async function showRoomSettings(roomId) {
+  settingsRoomId = roomId;
+  try {
+    const data = await api('/rooms/' + roomId);
+    document.getElementById('rs-name').value = data.name || '';
+    document.getElementById('rs-mode').value = data.mode || 'round_robin';
+    document.getElementById('rs-visibility').value = data.visibility || 'full';
+    document.getElementById('rs-max-rounds').value = data.max_rounds || 0;
+    document.getElementById('rs-max-len').value = data.max_message_length || 0;
+    document.getElementById('rs-timeout').value = data.speak_timeout || 0;
+    document.getElementById('room-settings-modal').classList.add('show');
+  } catch(e) { showToast('加载设置失败', true); }
+}
+function hideRoomSettings() { document.getElementById('room-settings-modal').classList.remove('show'); }
+
+async function saveRoomSettings() {
+  if (!settingsRoomId) return;
+  try {
+    const r = await api('/rooms/' + settingsRoomId + '/settings', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name: document.getElementById('rs-name').value.trim(),
+        mode: document.getElementById('rs-mode').value,
+        visibility: document.getElementById('rs-visibility').value,
+        max_rounds: parseInt(document.getElementById('rs-max-rounds').value) || 0,
+        max_message_length: parseInt(document.getElementById('rs-max-len').value) || 0,
+        speak_timeout: parseInt(document.getElementById('rs-timeout').value) || 0,
+      })
+    });
+    if (r.detail) { showToast(r.detail, true); return; }
+    hideRoomSettings();
+    showToast('房间设置已保存');
+    loadRooms();
+  } catch(e) { showToast('保存失败: ' + e.message, true); }
+}
+
+const gsToggleKeys = ['enable_timeout', 'auto_close_on_max_rounds'];
+const gsTextKeys = ['server_name', 'timeout_offline_threshold', 'timeout_check_interval', 'notify_timeout'];
+
+async function showGlobalSettings() {
+  try {
+    const data = await api('/settings');
+    const s = data.settings;
+    for (const key of gsTextKeys) {
+      const el = document.getElementById('gs-' + key);
+      if (el && s[key] !== undefined) el.value = s[key];
+    }
+    for (const key of gsToggleKeys) {
+      const el = document.getElementById('gs-' + key);
+      if (el && s[key] !== undefined) el.checked = (s[key] !== 'false');
+    }
+    document.getElementById('global-settings-modal').classList.add('show');
+    loadCustomRoles();
+  } catch(e) { showToast('加载设置失败', true); }
+}
+function hideGlobalSettings() { document.getElementById('global-settings-modal').classList.remove('show'); }
+
+async function loadCustomRoles() {
+  const data = await api('/custom-roles');
+  const list = document.getElementById('custom-roles-list');
+  if (!list) return;
+  list.innerHTML = data.roles.map(r => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-color)">
+      <img src="${r.avatar}" style="width:28px;height:28px;border-radius:6px" onerror="this.src='/asset/ODF.png'" />
+      <span style="flex:1">${r.name}</span>
+      <button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;padding:4px" onclick="showEditRoleModal('${r.name}')" title="编辑">⚙</button>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);font-size:13px;padding:4px 0">暂无自定义角色</div>';
+}
+let pendingAvatarUrl = '/asset/ODF.png';
+function showCreateRoleModal() {
+  pendingAvatarUrl = '/asset/ODF.png';
+  document.getElementById('cr-avatar-preview').src = '/asset/ODF.png';
+  document.getElementById('cr-role-name').value = '';
+  document.getElementById('cr-role-prompt').value = '';
+  document.getElementById('cr-avatar-input').value = '';
+  document.getElementById('create-role-modal').classList.add('show');
+}
+function hideCreateRoleModal() { document.getElementById('create-role-modal').classList.remove('show'); }
+async function previewRoleAvatar(input) {
+  if (!input.files || !input.files[0]) return;
+  const preview = document.getElementById('cr-avatar-preview');
+  preview.src = URL.createObjectURL(input.files[0]);
+  const formData = new FormData();
+  formData.append('file', input.files[0]);
+  formData.append('filename', input.files[0].name);
+  try {
+    const r = await fetch('/api/upload-avatar', {method:'POST', body: formData});
+    const data = await r.json();
+    pendingAvatarUrl = data.avatar;
+  } catch(e) { pendingAvatarUrl = '/asset/ODF.png'; }
+}
+async function confirmCreateRole() {
+  const name = document.getElementById('cr-role-name').value.trim();
+  if (!name) { showToast('请输入角色名称', true); return; }
+  const prompt = document.getElementById('cr-role-prompt').value.trim();
+  try {
+    await api('/custom-roles', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,avatar:pendingAvatarUrl,type:'speaker',prompt})});
+    hideCreateRoleModal();
+    loadCustomRoles();
+    loadAllRoles();
+    showToast('角色已添加');
+  } catch(e) { showToast('添加失败: ' + e.message, true); }
+}
+
+let editingRoleName = '';
+let editPendingAvatarUrl = '';
+async function showEditRoleModal(name) {
+  editingRoleName = name;
+  const data = await api('/custom-roles');
+  const role = data.roles.find(r => r.name === name);
+  if (!role) { showToast('角色不存在', true); return; }
+  editPendingAvatarUrl = role.avatar || '/asset/ODF.png';
+  document.getElementById('er-avatar-preview').src = editPendingAvatarUrl;
+  document.getElementById('er-role-name').value = role.name;
+  document.getElementById('er-role-prompt').value = role.prompt || '';
+  document.getElementById('er-avatar-input').value = '';
+  document.getElementById('edit-role-modal').classList.add('show');
+}
+function hideEditRoleModal() { document.getElementById('edit-role-modal').classList.remove('show'); }
+async function previewEditRoleAvatar(input) {
+  if (!input.files || !input.files[0]) return;
+  const preview = document.getElementById('er-avatar-preview');
+  preview.src = URL.createObjectURL(input.files[0]);
+  const formData = new FormData();
+  formData.append('file', input.files[0]);
+  formData.append('filename', input.files[0].name);
+  try {
+    const r = await fetch('/api/upload-avatar', {method:'POST', body: formData});
+    const data = await r.json();
+    editPendingAvatarUrl = data.avatar;
+  } catch(e) { editPendingAvatarUrl = '/asset/ODF.png'; }
+}
+async function confirmEditRole() {
+  const newName = document.getElementById('er-role-name').value.trim();
+  if (!newName) { showToast('请输入角色名称', true); return; }
+  const prompt = document.getElementById('er-role-prompt').value.trim();
+  try {
+    await api('/custom-roles/'+encodeURIComponent(editingRoleName), {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:newName,avatar:editPendingAvatarUrl,prompt})});
+    hideEditRoleModal();
+    loadCustomRoles();
+    loadAllRoles();
+    showToast('角色已更新');
+  } catch(e) { showToast('更新失败: ' + e.message, true); }
+}
+async function deleteFromEditModal() {
+  const name = editingRoleName;
+  showConfirm(`确定删除角色"${name}"？`, async () => {
+    await api('/custom-roles/'+encodeURIComponent(name), {method:'DELETE'});
+    hideEditRoleModal();
+    loadCustomRoles();
+    loadAllRoles();
+  });
+}
+async function deleteCustomRole(name) {
+  showConfirm(`确定删除自定义角色"${name}"？`, async () => {
+    await api('/custom-roles/'+encodeURIComponent(name), {method:'DELETE'});
+    loadCustomRoles();
+    loadAllRoles();
+  });
+}
+
+async function saveGlobalSettings() {
+  const settings = [];
+  for (const key of gsTextKeys) {
+    const el = document.getElementById('gs-' + key);
+    if (el) settings.push({ key, value: el.value });
+  }
+  for (const key of gsToggleKeys) {
+    const el = document.getElementById('gs-' + key);
+    if (el) settings.push({ key, value: el.checked ? 'true' : 'false' });
+  }
+  try {
+    const r = await api('/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings })
+    });
+    if (r.detail) { showToast(r.detail, true); return; }
+    hideGlobalSettings();
+    showToast('设置已保存');
+  } catch(e) { showToast('保存失败: ' + e.message, true); }
+}
+
+async function loadDefaults() {
+  try {
+    const data = await api('/settings');
+    const s = data.settings;
+    document.getElementById('f-mode').value = s.default_mode || 'round_robin';
+    document.getElementById('f-visibility').value = s.default_visibility || 'full';
+    if (s.default_max_rounds && s.default_max_rounds !== '0') {
+      document.getElementById('f-max-rounds').value = s.default_max_rounds;
+      document.getElementById('f-max-rounds-unlimited').checked = false;
+      document.getElementById('f-max-rounds').disabled = false;
+    }
+    if (s.default_max_message_length && s.default_max_message_length !== '0') {
+      document.getElementById('f-max-len').value = s.default_max_message_length;
+      document.getElementById('f-max-len-unlimited').checked = false;
+      document.getElementById('f-max-len').disabled = false;
+    }
+    if (s.default_speak_timeout && s.default_speak_timeout !== '0') {
+      document.getElementById('f-timeout').value = s.default_speak_timeout;
+      document.getElementById('f-timeout-unlimited').checked = false;
+      document.getElementById('f-timeout').disabled = false;
+    }
+    if (s.default_agents) {
+      const agents = s.default_agents.split(/[,，]/).map(a => a.trim()).filter(Boolean);
+      agents.forEach(name => {
+        if (ALL_ROLES[name] && !selectedAgents.includes(name)) {
+          selectedAgents.push(name);
+        }
+      });
+    }
+  } catch(e) {}
+}
+
+loadDefaults();
+loadAllRoles();
+loadRooms();
+setInterval(loadRooms, 10000);
+</script>
+</body>
+</html>

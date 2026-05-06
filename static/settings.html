@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agora - 设置</title>
+<style>
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-card: #1a1a1a;
+  --bg-card-hover: #222222;
+  --bg-input: #1a1a1a;
+  --border-color: rgba(255,255,255,0.06);
+  --border-hover: rgba(255,255,255,0.12);
+  --border-focus: rgba(50,240,140,0.5);
+  --text-primary: #f0f0f0;
+  --text-secondary: #a0a0a0;
+  --text-muted: #666666;
+  --accent: #32f08c;
+  --accent-hover: #22c55e;
+  --accent-gradient: linear-gradient(135deg, #32f08c, #22c55e);
+  --accent-glow: 0 0 20px rgba(50,240,140,0.3);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.4);
+  --danger: #ef4444;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.nav {
+  background: rgba(17, 17, 17, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.nav-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.nav-brand h1 {
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.nav-brand span {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.nav-actions { display: flex; gap: 10px; align-items: center; }
+
+.btn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: var(--accent-glow);
+}
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(50,240,140,0.4);
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+.btn-ghost:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.page-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.settings-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.settings-group-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  padding: 16px 20px 8px;
+}
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-color);
+  transition: background 0.15s;
+}
+.settings-item:last-child { border-bottom: none; }
+.settings-item:hover { background: rgba(255,255,255,0.02); }
+.settings-item-info {
+  flex: 1;
+  min-width: 0;
+  margin-right: 16px;
+}
+.settings-item-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+.settings-item-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.settings-item-control {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.settings-item-control input[type="text"],
+.settings-item-control input[type="number"],
+.settings-item-control select {
+  padding: 8px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  transition: border-color 0.2s;
+  min-width: 160px;
+  text-align: center;
+}
+.settings-item-control input:focus,
+.settings-item-control select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(50,240,140,0.15);
+}
+.settings-item-control select option { background: var(--bg-secondary); }
+
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.1);
+  border-radius: 12px;
+  transition: 0.2s;
+}
+.toggle-slider:before {
+  content: "";
+  position: absolute;
+  height: 18px; width: 18px;
+  left: 3px; bottom: 3px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--accent-gradient);
+}
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(20px);
+}
+
+.hint-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.save-area {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 32px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 200;
+  display: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(17, 17, 17, 0.95);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.error { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+.toast.success { background: rgba(50, 240, 140, 0.15); color: var(--accent); border-color: rgba(50, 240, 140, 0.3); }
+.toast.show { display: block; animation: fadeIn 0.2s ease; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-brand">
+    <a href="/" style="text-decoration:none;display:flex;align-items:baseline;gap:12px">
+      <h1>Agora</h1>
+      <span>议事中间件</span>
+    </a>
+  </div>
+  <div class="nav-actions">
+    <a href="/" class="btn btn-ghost">← 返回首页</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="page-title">设置</div>
+  <div class="page-desc">配置 Agora 议事中间件的全局参数。房间级别的参数请在各房间的"房间设置"中调整。</div>
+
+  <div class="settings-group">
+    <div class="settings-group-title">服务器</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">服务器名称</div>
+        <div class="settings-item-desc">显示在页面标题和通知中的名称</div>
+      </div>
+      <div class="settings-item-control">
+        <input type="text" id="s-server_name" />
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-group">
+    <div class="settings-group-title">超时机制</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">启用超时检测</div>
+        <div class="settings-item-desc">开启后将自动检测并标记超时未响应的 Agent</div>
+      </div>
+      <div class="settings-item-control">
+        <label class="toggle-switch">
+          <input type="checkbox" id="s-enable_timeout" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">超时离线阈值</div>
+        <div class="settings-item-desc">连续超时几次后标记为离线</div>
+      </div>
+      <div class="settings-item-control">
+        <input type="number" id="s-timeout_offline_threshold" min="1" />
+      </div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">超时检测间隔秒数</div>
+        <div class="settings-item-desc">每隔多少秒执行一次超时检测</div>
+      </div>
+      <div class="settings-item-control">
+        <input type="number" id="s-timeout_check_interval" min="1" />
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-group">
+    <div class="settings-group-title">通知</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">通知超时秒数</div>
+        <div class="settings-item-desc">Agent 等待通知的长轮询超时时间</div>
+      </div>
+      <div class="settings-item-control">
+        <input type="number" id="s-notify_timeout" min="0" />
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-group">
+    <div class="settings-group-title">高级</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">达到最大轮次自动关闭</div>
+        <div class="settings-item-desc">讨论达到最大轮次后自动将房间状态设为已关闭</div>
+      </div>
+      <div class="settings-item-control">
+        <label class="toggle-switch">
+          <input type="checkbox" id="s-auto_close_on_max_rounds" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="save-area">
+    <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : ' success');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+async function api(path, opts) {
+  const r = await fetch('/api' + path, opts);
+  return r.json();
+}
+
+const toggleKeys = ['enable_timeout', 'auto_close_on_max_rounds'];
+const textKeys = [
+  'server_name',
+  'timeout_offline_threshold',
+  'timeout_check_interval',
+  'notify_timeout'
+];
+
+async function loadSettings() {
+  const data = await api('/settings');
+  const s = data.settings;
+  for (const key of textKeys) {
+    const el = document.getElementById('s-' + key);
+    if (el && s[key] !== undefined) {
+      el.value = s[key];
+    }
+  }
+  for (const key of toggleKeys) {
+    const el = document.getElementById('s-' + key);
+    if (el && s[key] !== undefined) {
+      el.checked = (s[key] !== 'false');
+    }
+  }
+}
+
+async function saveSettings() {
+  const settings = [];
+  for (const key of textKeys) {
+    const el = document.getElementById('s-' + key);
+    if (el) {
+      settings.push({ key, value: el.value });
+    }
+  }
+  for (const key of toggleKeys) {
+    const el = document.getElementById('s-' + key);
+    if (el) {
+      settings.push({ key, value: el.checked ? 'true' : 'false' });
+    }
+  }
+  try {
+    const r = await api('/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings })
+    });
+    if (r.detail) { showToast(r.detail, true); return; }
+    showToast('设置已保存');
+  } catch (e) {
+    showToast('保存失败: ' + e.message, true);
+  }
+}
+
+loadSettings();
+</script>
+</body>
+</html>
