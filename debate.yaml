@@ -1,21 +1,21 @@
 # AI辩论赛系统配置
 
 # 辩题
-topic: "人工智能在未来10年内将导致全球就业率显著下降"
-topic_summary: "本辩题探讨AI技术发展对劳动力市场的长期影响"
+topic: "钱是否是万能的"
+topic_summary: "本辩题探讨金钱的能力边界，钱的局限性和金钱买不到的东西"
 
 # 辩论双方
 affirmative:
   name: "正方辩手"
   folder: "debater_affirmative"
   agora_name: "affirmative"
-  position: "AI将导致大规模失业"
+  position: "钱是万能的"
 
 negative:
   name: "反方辩手"
   folder: "debater_negative"
   agora_name: "negative"
-  position: "AI不会导致大规模失业"
+  position: "钱不是万能的"
 
 # 裁判
 judge:
@@ -34,10 +34,10 @@ settings:
 
 # 文件路径
 paths:
-  base: "/workspace/debate-arena"
-  shared: "/workspace/debate-arena/shared"
-  announcements: "/workspace/debate-arena/shared/announcements"
-  transcripts: "/workspace/debate-arena/shared/transcripts"
-  judge_reports: "/workspace/debate-arena/shared/judge_reports"
-  affirmative_prep: "/workspace/debate-arena/affirmative/preparation"
-  negative_prep: "/workspace/debate-arena/negative/preparation"
+  base: "/workspace"
+  shared: "/workspace/shared"
+  announcements: "/workspace/shared/announcements"
+  transcripts: "/workspace/shared/transcripts"
+  judge_reports: "/workspace/shared/judge_reports"
+  affirmative_prep: "/workspace/affirmative/preparation"
+  negative_prep: "/workspace/negative/preparation"

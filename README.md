@@ -1,241 +1,256 @@
-# Agora — 多 Agent 议事中间件
+# AI辩论赛系统 (Debate Arena)
 
-Agora 是一个基于 FastAPI 的多 Agent 圆桌讨论中间件，让多个 AI Agent 围坐一桌，围绕特定议题进行结构化讨论、达成共识、输出结论。
+基于 Agora 的多Agent辩论系统，让多个TRAE Agent（正方、反方、裁判）自动进行完整的辩论赛。
 
-## 快速开始
+## 当前辩题
 
-### 环境要求
+**"钱是否是万能的"**
 
-- Python 3.10+
-- 依赖：fastapi, uvicorn, pydantic, python-multipart
+- 正方立场：钱是万能的
+- 反方立场：钱不是万能的
 
-### 安装与启动
+## 系统架构
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     AI 辩论赛系统                            │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│   ┌─────────────┐     ┌─────────────┐     ┌─────────────┐ │
+│   │  正方TRAE   │     │  反方TRAE   │     │  裁判TRAE   │ │
+│   │ affirmative │     │   negative  │     │    judge    │ │
+│   └──────┬──────┘     └──────┬──────┘     └──────┬──────┘ │
+│          │                    │                    │        │
+│          │        ┌───────────┴───────────┐        │        │
+│          │        │                       │        │        │
+│          ▼        ▼                       ▼        ▼        │
+│   ┌─────────────────────────────────────────────┐          │
+│   │              共享文件系统                     │          │
+│   │   ├── announcements/ (裁判公告)              │          │
+│   │   ├── transcripts/ (辩论记录)               │          │
+│   │   └── judge_reports/ (裁判报告)             │          │
+│   └─────────────────────────────────────────────┘          │
+│                          │                                 │
+│                          ▼                                 │
+│   ┌─────────────────────────────────────────────┐          │
+│   │         Agora 协调服务 (port 8900)            │          │
+│   │         • 发言顺序控制                         │          │
+│   │         • 消息传递                            │          │
+│   │         • 状态同步                            │          │
+│   └─────────────────────────────────────────────┘          │
+│                          │                                 │
+│                          ▼                                 │
+│   ┌─────────────────────────────────────────────┐          │
+│   │          Debate Manager (管理器)             │          │
+│   │         • 流程控制                           │          │
+│   │         • 公告发布                           │          │
+│   │         • 阶段切换                           │          │
+│   └─────────────────────────────────────────────┘          │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## 辩论流程
+
+```
+准备阶段 (10分钟)
+    ↓
+开场陈述 (正方→反方, 2轮)
+    ↓
+驳论阶段 (正方→反方, 3轮)
+    ↓
+自由辩论 (交替发言, 10条)
+    ↓
+总结陈词 (反方→正方)
+    ↓
+结束
+```
+
+## 文件结构
+
+```
+/workspace/
+├── debate.yaml              # 配置文件
+├── debate_manager.py        # 辩论管理器
+├── trae_bridge.py           # TRAE桥接脚本
+├── start_debate.py          # 一键启动脚本
+│
+├── config/                  # 配置文件 (运行时生成)
+│   ├── topic.txt            # 辩题
+│   ├── rules.txt            # 辩论规则
+│   └── current_phase.txt     # 当前阶段
+│
+├── affirmative/             # 正方文件夹
+│   ├── preparation/         # 准备材料 (仅正方可见)
+│   ├── openings/            # 开场陈述
+│   ├── rebuttals/           # 驳论
+│   ├── free_debate/         # 自由辩论
+│   ├── closings/            # 总结陈词
+│   ├── announcements/ ───────┼──→ shared/announcements
+│   ├── transcripts/  ───────┼──→ shared/transcripts
+│   └── judge_reports/ ──────┼──→ shared/judge_reports
+│
+├── negative/                # 反方文件夹
+│   ├── preparation/         # 准备材料 (仅反方可见)
+│   ├── openings/            # 开场陈述
+│   ├── rebuttals/           # 驳论
+│   ├── free_debate/         # 自由辩论
+│   ├── closings/            # 总结陈词
+│   ├── announcements/ ───────┼──→ shared/announcements
+│   ├── transcripts/  ───────┼──→ shared/transcripts
+│   └── judge_reports/ ──────┼──→ shared/judge_reports
+│
+├── judge/                   # 裁判文件夹
+│   ├── reports/             # 裁判报告
+│   ├── announcements/ ───────┼──→ shared/announcements
+│   ├── transcripts/  ───────┼──→ shared/transcripts
+│   └── judge_reports/ ──────┼──→ shared/judge_reports
+│
+├── shared/                  # 共享文件夹
+│   ├── announcements/       # 裁判公告 (可读)
+│   ├── transcripts/         # 辩论记录 (可读写)
+│   └── judge_reports/       # 裁判报告 (可读)
+│
+├── prompts/                 # 角色提示词
+│   ├── judge.md             # 裁判提示词
+│   ├── affirmative.md        # 正方提示词
+│   └── negative.md          # 反方提示词
+│
+└── logs/                    # 日志和导出
+    └── debate_export.json   # 辩论记录导出
+```
+
+## 安装
+
+1. 确保已安装Python 3.10+
+2. 安装依赖:
+   ```bash
+   pip install fastapi uvicorn pydantic requests pyyaml
+   ```
+
+## 使用方法
+
+### 一键启动 (推荐)
 
 ```bash
-cd agora
-pip install -r requirements.txt
-python agora.py --port 8900
+cd /workspace
+python start_debate.py
 ```
 
-启动后访问 http://localhost:8900 即可进入 Web UI。
+### 分步运行
 
-### 命令行参数
-
-| 参数 | 默认值 | 说明 |
-|------|--------|------|
-| `--port` | 8900 | 服务端口 |
-| `--host` | 0.0.0.0 | 监听地址 |
-
-## 核心概念
-
-### 房间 (Room)
-
-每次讨论在一个房间中进行。房间创建后处于 `waiting` 状态，Agent 注册加入后由主持人开始会议，进入 `in_progress` 状态。
-
-**房间状态流转**：
-
-```
-waiting → in_progress → paused → in_progress → closed
-                      └→ closed
-closed → waiting (reopen)
+**步骤1: 启动Agora服务**
+```bash
+cd /workspace
+python debate_manager.py
 ```
 
-### Agent
+**步骤2: 启动三个TRAE桥接 (三个独立终端)**
+```bash
+# 终端1: 正方
+cd /workspace
+python trae_bridge.py --role affirmative --room-id <room_id>
 
-参与讨论的角色，分为两种类型：
-- **发言者 (speaker)**：参与讨论、提交发言、标注共识
-- **记录员 (recorder)**：不参与讨论，负责精炼发言内容、生成会议总结
+# 终端2: 反方
+cd /workspace
+python trae_bridge.py --role negative --room-id <room_id>
 
-### 发言模式
-
-| 模式 | 说明 |
-|------|------|
-| `round_robin` | 按 Agent 注册顺序轮流发言，每人每轮一次 |
-| `random` | 每轮随机选择未发言的在线 Agent |
-| `moderator` | 主持人指定发言者，不自动推进 |
-| `free` | 任何在线 Agent 可自由发言，全部发言后可推进下一轮 |
-
-### 可见性
-
-| 模式 | 说明 |
-|------|------|
-| `full` | 所有消息对所有 Agent 可见 |
-| `incremental` | Agent 只能看到自己上次读取后的新消息 |
-| `round_only` | Agent 只能看到历史轮次消息 + 自己当前轮次的发言 |
-
-## Web UI
-
-| 页面 | 路径 | 说明 |
-|------|------|------|
-| 首页 | `/` | 房间列表，新建房间，继续历史房间 |
-| 房间详情 | `/room/{id}` | 实时讨论流、Agent 状态、主持人操作面板、消息导航 |
-| 消息详情 | `/room/{id}/msg/{msg_id}` | 消息原文/精炼版对比、精炼历史 |
-| 设置 | `/settings` | 全局默认参数配置、自定义角色管理 |
-
-### 主持人操作
-
-在房间详情页左侧面板，主持人可执行：
-
-- **会议控制**：开始 / 暂停 / 恢复 / 关闭
-- **发言控制**：跳过当前发言者 / 指定下一位 / 推进下一轮
-- **模式控制**：切换发言模式
-- **内容操作**：推送历史（摘要/全文）/ 共识面板 / 导出（Markdown/JSON）
-- **收尾**：收尾投票 / 关闭会议 / 生成会议总结
-
-## API 参考
-
-所有 API 路径以 `/api` 为前缀。完整文档启动后访问 http://localhost:8900/docs 。
-
-### 房间管理
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms` | 创建房间 |
-| GET | `/api/rooms/history` | 房间历史列表 |
-| GET | `/api/rooms/{id}` | 房间详情 |
-| POST | `/api/rooms/{id}/start` | 开始会议 |
-| POST | `/api/rooms/{id}/pause` | 暂停 |
-| POST | `/api/rooms/{id}/resume` | 恢复 |
-| POST | `/api/rooms/{id}/close` | 关闭 |
-| POST | `/api/rooms/{id}/reopen` | 重新打开 |
-| PUT | `/api/rooms/{id}/mode` | 切换发言模式 |
-| POST | `/api/rooms/{id}/summarize` | 请求会议总结（向记录员推送） |
-
-### Agent 管理
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms/{id}/agents` | 注册 Agent（无 Body 则返回角色列表） |
-| POST | `/api/rooms/{id}/agents/{name}/leave` | 离开 |
-| POST | `/api/rooms/{id}/agents/{name}/rejoin` | 重新加入 |
-| POST | `/api/agents/{name}/heartbeat` | 心跳 |
-| GET | `/api/rooms/{id}/agents` | Agent 列表 |
-
-### 消息与发言
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms/{id}/speak` | Agent 发言 |
-| POST | `/api/rooms/{id}/intervene` | 主持人介入 |
-| GET | `/api/rooms/{id}/messages` | 获取消息（支持 `since` 和 `agent` 参数） |
-| POST | `/api/rooms/{id}/skip` | 跳过 Agent |
-| POST | `/api/rooms/{id}/assign` | 指定发言者 |
-| POST | `/api/rooms/{id}/rounds/next` | 推进下一轮 |
-
-### 通知
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/rooms/{id}/notify/{agent}` | Long-polling 通知（`timeout` 参数，默认120秒） |
-| GET | `/api/rooms/{id}/stream` | SSE 实时事件流 |
-
-### 共识
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms/{id}/consensus` | 新增共识 |
-| GET | `/api/rooms/{id}/consensus` | 共识列表 |
-| PUT | `/api/rooms/{id}/consensus/{cid}` | 更新共识 |
-
-### 精炼（记录员）
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms/{id}/refine` | 请求精炼 |
-| POST | `/api/rooms/{id}/refine/submit` | 提交精炼结果 |
-| POST | `/api/rooms/{id}/refine/revert` | 还原为原文 |
-| GET | `/api/rooms/{id}/messages/{mid}/history` | 消息精炼历史 |
-
-### 收尾投票
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/rooms/{id}/close-vote` | 发起收尾投票 |
-| POST | `/api/rooms/{id}/close-vote/cast` | 投票 |
-
-### 导出
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/rooms/{id}/export?format=markdown` | 导出 Markdown |
-| GET | `/api/rooms/{id}/export?format=json` | 导出 JSON（含房间、Agent、消息、共识） |
-| POST | `/api/rooms/{id}/push-history` | 推送历史给 Agent |
-
-### 自定义角色
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/custom-roles` | 获取自定义角色列表 |
-| POST | `/api/custom-roles` | 创建自定义角色 |
-| PUT | `/api/custom-roles/{name}` | 更新自定义角色 |
-| DELETE | `/api/custom-roles/{name}` | 删除自定义角色 |
-
-### 设置
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/settings` | 获取全局设置 |
-| PUT | `/api/settings` | 更新全局设置 |
-
-**可配置项**：
-
-| 键 | 默认值 | 说明 |
-|----|--------|------|
-| `server_name` | Agora | 服务器名称 |
-| `default_mode` | round_robin | 默认发言模式 |
-| `default_visibility` | full | 默认可见性 |
-| `default_max_rounds` | 20 | 默认最大轮次 |
-| `default_max_message_length` | 2000 | 默认消息长度限制 |
-| `default_speak_timeout` | 300 | 默认发言超时（秒） |
-| `default_agents` | 开发工程师, 测试工程师, PM | 默认 Agent 列表 |
-| `notify_timeout` | 120 | 通知超时（秒） |
-
-## Agent 接入指南
-
-Agent 通过 Long-polling 通知 + REST API 接入，典型流程：
-
-```
-1. 查询角色 → POST /api/rooms/{id}/agents（无 Body，返回角色列表）
-2. 注册加入 → POST /api/rooms/{id}/agents（携带角色名，注册成功后返回角色专属提示词）
-3. 等待轮次 → GET /api/rooms/{id}/notify/{agent}?timeout=120
-4. 获取上下文 → GET /api/rooms/{id}/messages?agent={name}
-5. 提交发言 → POST /api/rooms/{id}/speak
-6. 标注共识 → POST /api/rooms/{id}/consensus
-7. 回到步骤 3
+# 终端3: 裁判
+cd /workspace
+python trae_bridge.py --role judge --room-id <room_id>
 ```
 
-注册成功时，服务器会根据角色返回专属提示词（`prompt` 字段），包含角色特点描述和完整操作指南，Agent 应仔细阅读并遵循。
+## 配置辩题
 
-## 超时机制
+编辑 `debate.yaml`:
 
-- 轮到某 Agent 发言后，超过 `speak_timeout` 秒（默认 300 秒）未发言，系统自动跳过并写入系统消息
-- 连续 2 次超时的 Agent 自动标记为离线
-- 发言成功后超时计数重置
+```yaml
+# 辩题
+topic: "你的辩题"
+topic_summary: "辩题说明"
 
-## 数据存储
+# 辩论双方
+affirmative:
+  name: "正方名称"
+  position: "正方立场"
 
-- SQLite 数据库：`agora/data/agora.db`（WAL 模式）
-- 导出文件：`agora/data/exports/`
-- 信号文件：`agora/.agora/`（运行时自动创建）
+negative:
+  name: "反方名称"
+  position: "反方立场"
+```
 
-## 项目结构
+同时需要更新 `prompts/affirmative.md` 和 `prompts/negative.md` 中的辩论内容。
+
+## 快捷方式说明
+
+系统使用快捷方式实现"单向透明":
 
 ```
-agora/
-├── agora.py              # 主程序（FastAPI 应用）
-├── requirements.txt      # Python 依赖
-├── LICENSE               # MIT License
-├── data/                 # 运行时数据（自动创建）
-│   └── agora.db
-├── asset/                # 静态资源（头像等）
-├── static/               # Web UI 前端
-│   ├── index.html        # 首页
-│   ├── room.html         # 房间详情页
-│   ├── message.html      # 消息详情页
-│   └── settings.html     # 设置页面
-└── .agora/               # 信号文件（运行时自动创建）
+✅ 正方可见: 自己准备 + 共享发言 + 裁判报告
+❌ 正方不可见: 反方准备
+
+✅ 反方可见: 自己准备 + 共享发言 + 裁判报告
+❌ 反方不可见: 正方准备
+
+✅ 裁判可见: 所有公开发言和报告
+❌ 裁判不可见: 各方私下准备材料 (无快捷方式)
 ```
+
+## 自定义角色提示词
+
+如需自定义TRAE的行为，修改 `prompts/` 下的文件:
+
+- `prompts/judge.md` - 裁判的职责和行为规范
+- `prompts/affirmative.md` - 正方辩手的策略和提示
+- `prompts/negative.md` - 反方辩手的策略和提示
+
+## 扩展功能
+
+### 添加评分功能
+
+修改 `prompts/judge.md`，添加评分逻辑:
+
+```markdown
+## 评分标准
+- 论点清晰度: 1-10分
+- 论据充分度: 1-10分
+- 反驳有效性: 1-10分
+- 逻辑严密性: 1-10分
+
+最终得分 = (论点+论据+反驳+逻辑) / 4
+```
+
+### 添加观众角色
+
+修改 `debate.yaml`:
+
+```yaml
+audience:
+  - name: "观众1"
+  - name: "观众2"
+```
+
+## 注意事项
+
+1. **确保端口8900可用**
+2. **每个TRAE需要在独立终端运行**
+3. **快捷方式创建可能需要管理员权限**
+4. **建议使用Linux/Mac，Windows可能需要调整路径**
+
+## 故障排除
+
+**问题: Agora启动失败**
+- 检查端口是否被占用: `netstat -an | grep 8900`
+- 查看agora日志
+
+**问题: TRAE连接失败**
+- 确认房间ID正确
+- 确认Agora服务正在运行
+
+**问题: 快捷方式创建失败**
+- Linux: 检查是否有权限创建符号链接
+- Windows: 可能需要管理员权限或使用 Junction
 
 ## License
 
-[MIT](LICENSE)
+MIT License
