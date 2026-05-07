@@ -1,0 +1,43 @@
+# AI辩论赛系统配置
+
+# 辩题
+topic: "人工智能在未来10年内将导致全球就业率显著下降"
+topic_summary: "本辩题探讨AI技术发展对劳动力市场的长期影响"
+
+# 辩论双方
+affirmative:
+  name: "正方辩手"
+  folder: "debater_affirmative"
+  agora_name: "affirmative"
+  position: "AI将导致大规模失业"
+
+negative:
+  name: "反方辩手"
+  folder: "debater_negative"
+  agora_name: "negative"
+  position: "AI不会导致大规模失业"
+
+# 裁判
+judge:
+  name: "裁判"
+  folder: "judge"
+  agora_name: "judge"
+
+# 流程设置
+settings:
+  max_opening_rounds: 2        # 开场陈述轮数
+  max_rebuttal_rounds: 3       # 驳论轮数
+  max_free_debate_messages: 10 # 自由辩论最大消息数
+  max_closing_chars: 2000      # 总结陈词最大字符数
+  turn_timeout: 180            # 单次发言超时（秒）
+  enable_auto_advance: true     # 自动推进流程
+
+# 文件路径
+paths:
+  base: "/workspace/debate-arena"
+  shared: "/workspace/debate-arena/shared"
+  announcements: "/workspace/debate-arena/shared/announcements"
+  transcripts: "/workspace/debate-arena/shared/transcripts"
+  judge_reports: "/workspace/debate-arena/shared/judge_reports"
+  affirmative_prep: "/workspace/debate-arena/affirmative/preparation"
+  negative_prep: "/workspace/debate-arena/negative/preparation"
